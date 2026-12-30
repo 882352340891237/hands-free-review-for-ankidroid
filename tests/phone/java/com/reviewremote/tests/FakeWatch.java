@@ -112,6 +112,12 @@ final class FakeWatch {
         sendNext();
     }
 
+    /** The same, after picking a deck. */
+    void fastAfterDeck(int line, String name, int... numbers) {
+        waiting.add(() -> startDeck(line, name));
+        fast(numbers);
+    }
+
     private void sendNext() {
         Runnable next = waiting.poll();
         if (next != null) next.run();

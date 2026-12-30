@@ -49,14 +49,10 @@ public class ReviewOnScreenTest extends ReviewTest {
             p.watch.fast(GOOD, AGAIN, GOOD, HARD, GOOD, EASY);
         });
         p.step("the deck list", () -> p.watch.input(DECKS));
-        p.step("another deck, and presses before it is up", () -> {
-            p.watch.startDeck(1, "Animals");
-            p.pass(100);
-            p.watch.fast(GOOD, AGAIN);
-        });
+        p.step("another deck, and presses before it is up", () -> p.watch.fastAfterDeck(1, "Animals", GOOD, AGAIN));
         p.step("the deck list again", () -> p.watch.input(DECKS));
         p.anki.deckMs = 4000;
-        p.step("a deck that takes too long", () -> {
+        p.slowStep("a deck that takes too long", () -> {
             p.watch.startDeck(0, "Teapots");
             p.pass(2300);
             p.watch.input(GOOD);

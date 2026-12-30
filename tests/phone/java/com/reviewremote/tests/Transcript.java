@@ -24,17 +24,17 @@ final class Transcript {
     private final Map<String, List<String>> step = new TreeMap<>();
     private final Map<String, String> latest = new TreeMap<>();
     private final Map<String, String> written = new TreeMap<>();
-    private long lastChange = System.nanoTime();
+    private int changes;
 
     synchronized void add(String channel, String what) {
         step.computeIfAbsent(channel, c -> new ArrayList<>()).add(what);
-        lastChange = System.nanoTime();
+        changes++;
     }
 
     /** For what may be sent more often than needed: only the last of a step is written, and only if it is new. */
     synchronized void state(String channel, String now) {
         latest.put(channel, now);
-        lastChange = System.nanoTime();
+        changes++;
     }
 
     /** The same, when another line of this step says it already. */
@@ -43,15 +43,15 @@ final class Transcript {
         written.put(channel, now);
     }
 
-    /** Milliseconds of real time since anything happened. */
-    synchronized long quietFor() {
-        return (System.nanoTime() - lastChange) / 1_000_000;
+    /** How often anything happened so far. */
+    synchronized int changes() {
+        return changes;
     }
 
     synchronized void begin(String title) {
         end();
         text.append("\n> ").append(title).append('\n');
-        lastChange = System.nanoTime();
+        changes++;
     }
 
     private void end() {

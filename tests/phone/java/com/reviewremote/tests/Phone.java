@@ -17,16 +17,19 @@ import org.robolectric.Shadows;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 
 /** A phone with AnkiDroid, the Pebble app and a watch, on which the app was just installed. */
 final class Phone {
     static final String CARD_ACCESS = "com.ichi2.anki.permission.READ_WRITE_DATABASE";
     /** The clock of the phone runs this much faster than real time, except where threads wait for each other. */
     private static final int SPEED = 4;
-    /** A step is over after this long without anything new. The cards left come up to half a second later. */
-    private static final int QUIET_MS = 700;
+    /** How often the phone's clock is moved on, in real time. */
+    private static final int TICK_MS = 5;
+    /** A step is over after this long on the phone's clock without anything new. The cards left come up to half a second later. */
+    private static final int QUIET_MS = 2800;
     /** After opening a deck they come a second and a half later. */
-    private static final int QUIET_AFTER_DECK_MS = 1900;
+    private static final int QUIET_AFTER_DECK_MS = 7600;
 
     final Application app = RuntimeEnvironment.getApplication();
     final Transcript transcript = new Transcript();
@@ -102,9 +105,24 @@ final class Phone {
     private void step(String title, Runnable what, int quietMs) {
         transcript.begin(title);
         what.run();
-        do {
-            tick(5 * SPEED, 5);
-        } while (transcript.quietFor() < quietMs);
+        // Counted on the phone's clock: on a slow computer that falls behind real time.
+        for (int quietFor = 0, changes = transcript.changes(); quietFor < quietMs; quietFor += TICK_MS * SPEED) {
+            tick(TICK_MS * SPEED, TICK_MS);
+            if (transcript.changes() == changes && !isAppBusy()) continue;
+            changes = transcript.changes();
+            quietFor = 0;
+        }
+    }
+
+    /** Whether another thread is still inside the app's code. On a slow computer that can be silent for long. */
+    private static boolean isAppBusy() {
+        for (Map.Entry<Thread, StackTraceElement[]> thread : Thread.getAllStackTraces().entrySet()) {
+            if (thread.getKey() == Thread.currentThread()) continue;
+            for (StackTraceElement call : thread.getValue()) {
+                if (call.getClassName().startsWith("com.reviewremote.helper.")) return true;
+            }
+        }
+        return false;
     }
 
     /** Lets this much of the phone's time pass. */
