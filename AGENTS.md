@@ -59,6 +59,17 @@ Seen in a review of the code, not in use. None is easy to fix without a phone to
 - The phone doesn't know how long a press waited in the Pebble app. If the watch gives up on a press that then still arrives, it says the press failed although it worked.
 - Any app that offers Pebble's service counts as the Pebble app (`WatchLink.pebbleApps`), as there is more than one. A harmful app on the phone could pose as one.
 
+## Keep it in good shape
+
+Clean-up is part of every change, not a project for later:
+
+- Do it the proper way the first time, or fix the design first in a commit of its own that changes no behaviour.
+- Put a thing in the class or file that has that job. If none has, or one gets a second job, split it now.
+- Each fact is in one place. Remove what the change made unused.
+- Full names in the language's usual style, and comments that say why. A decision that isn't obvious goes in `docs/decisions.md`.
+- A test comes with every fix and every new behaviour. `make test` passes before every push, and only passing work goes to `main`. A test that fails now and then has a cause: find it, don't run it again until it passes.
+- Read the whole diff before the push, as if somebody else wrote it.
+
 ## Rules
 
 Things that break people's phones and watches if they change:
