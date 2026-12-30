@@ -224,7 +224,6 @@
   answer: ACK
   watch: STATUS=0 REVIEW_OPEN=1 COUNTS=
   watch card: CARD_TAG=Moon facts CARD_Q=What is the moon made of? CARD_A=
-  watch card: CARD_TAG=Moon facts CARD_Q=What is the moon made of? CARD_A=
   watch counts: COUNTS=1,0,0
 
 > the answer
@@ -240,5 +239,4 @@
   voice: (150 ms pause)
   voice: de-de-x-nfh-local: holz
   watch: STATUS=0 REVIEW_OPEN=1 COUNTS=
-  watch card: CARD_TAG=German::Kitchen CARD_Q=der Kochlöffel [holz] CARD_A=
   watch card: CARD_TAG=German::Kitchen CARD_Q=der Kochlöffel [holz] CARD_A=

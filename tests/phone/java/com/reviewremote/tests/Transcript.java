@@ -31,6 +31,13 @@ final class Transcript {
         changes++;
     }
 
+    /** For what may come twice in a row, or only once: written once. */
+    synchronized void addOnce(String channel, String what) {
+        List<String> lines = step.get(channel);
+        if (lines == null || !lines.get(lines.size() - 1).equals(what)) add(channel, what);
+        else changes++;
+    }
+
     /** For what may be sent more often than needed: only the last of a step is written, and only if it is new. */
     synchronized void state(String channel, String now) {
         latest.put(channel, now);

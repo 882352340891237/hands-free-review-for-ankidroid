@@ -201,8 +201,12 @@ final class FakeWatch {
             if (parts.length > 1 && !parts[1].equals("COUNTS=")) transcript.state("watch counts", parts[1]);
         } else if (message.startsWith("COUNTS")) {
             transcript.state("watch counts", message);
+        } else if (message.startsWith("CARD")) {
+            // After picking a deck the card goes out twice, as the watch drops one from before the answer to the pick.
+            // If the first is late, the app leaves it out.
+            transcript.addOnce("watch card", message);
         } else {
-            transcript.add(message.startsWith("CARD") ? "watch card" : "watch", message);
+            transcript.add("watch", message);
             if (message.contains("REVIEW_OPEN=")) transcript.known("watch review", message.replaceAll(".*(REVIEW_OPEN=\\d).*", "$1"));
         }
     }

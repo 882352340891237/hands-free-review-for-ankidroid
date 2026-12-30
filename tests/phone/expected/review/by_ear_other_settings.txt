@@ -18,7 +18,6 @@ AnkiDroid: opens Spanish::Animals (finger)
   voice: en-US: the hedgehog
   watch: STATUS=0 REVIEW_OPEN=1 COUNTS=
   watch card: CARD_TAG=Spanish::Animals CARD_Q=the hedgehog CARD_A=
-  watch card: CARD_TAG=Spanish::Animals CARD_Q=the hedgehog CARD_A=
   watch counts: COUNTS=4,0,0
 
 > Good shows the answer
