@@ -48,7 +48,10 @@ public class TapService extends AccessibilityService {
     private boolean isReviewShowing;
     /** The side that was showing at the last check while the remote was open. */
     private Side lastSide = Side.NONE;
-    private long lastEventAt, lastCheckAt, openedRemoteAt;
+    private long lastEventAt, lastCheckAt;
+
+    /** When this app last opened the remote, in SystemClock.elapsedRealtime. 0: not since AnkiDroid was left. */
+    private long openedRemoteAt;
 
     // ---- what looking at the screen told, in SystemClock.elapsedRealtime; 0: not so
 
@@ -234,7 +237,10 @@ public class TapService extends AccessibilityService {
         long now = System.currentTimeMillis();
         lastCheckAt = now;
         // The intent handler has no screen of its own: it opens the deck's.
-        if (opened != null && !opened.contains("IntentHandler")) screen.screenOpened();
+        if (opened != null && !opened.contains("IntentHandler") && screen.screenOpened()) {
+            // If the deck was slow, the watch has the last one's cards left.
+            WatchUpdates.sendCounts(this, WatchUpdates.SETTLE_MS);
+        }
         // AnkiDroid came to the screen, rather than moving between its own screens.
         boolean isAnkiOpened = opened != null && (wasQuiet || lastScreen.isEmpty());
         if (opened != null && !opened.equals(lastScreen)) {
@@ -256,8 +262,9 @@ public class TapService extends AccessibilityService {
             if (side == Side.QUESTION && side != lastSide) WatchUpdates.sendCounts(this, WatchUpdates.SETTLE_MS);
             lastSide = side;
         }
-        if (shouldOpenRemote(isStarted, isAnkiOpened) && now - openedRemoteAt > OPEN_AGAIN_MS) {
-            openedRemoteAt = now;
+        boolean isJustOpened = openedRemoteAt != 0 && SystemClock.elapsedRealtime() - openedRemoteAt <= OPEN_AGAIN_MS;
+        if (shouldOpenRemote(isStarted, isAnkiOpened) && !isJustOpened) {
+            openedRemoteAt = SystemClock.elapsedRealtime();
             EventLog.add(this, (isStarted ? "Review started" : "AnkiDroid opened") + ": opening the remote on the watch");
             RemoteState.forgetDismissal();
             WatchLink.openRemote(this);
@@ -307,7 +314,8 @@ public class TapService extends AccessibilityService {
             if (RemoteState.isOpen()) RemoteState.forgetDismissal();
             boolean isDismissed = RemoteState.isDismissed() && Settings.openWhen(TapService.this) != Settings.OPEN_NEVER;
             if (!RemoteState.isOpen() && !isDismissed) {
-                awaySince = 0;
+                // Closed after a while without a press. If AnkiDroid was gone by then, coming back is a new start.
+                if (awaySince != 0) forgetReview();
                 wasInFrontOnce = false;
                 return;
             }

@@ -28,9 +28,7 @@ public class ReviewOnScreenTest extends ReviewTest {
         press(p, "Easy, quietly", EASY);
         press(p, "voice on", VOICE_CORNER);
         p.step("Again with a finger", () -> p.anki.finger("Again 1m"));
-        p.step("Undo with nothing left", () -> {
-            for (int i = 0; i < 4; i++) p.watch.input(UNDO);
-        });
+        for (String what : new String[] {"Undo", "Undo again", "Undo the first", "Undo with nothing left"}) press(p, what, UNDO);
         p.step("AnkiDroid's deck list", () -> p.anki.go(FakeAnkiScreen.HOME));
         press(p, "Good without a review", GOOD);
         p.step("Back on the watch", p.watch::close);
@@ -51,16 +49,17 @@ public class ReviewOnScreenTest extends ReviewTest {
         p.step("the deck list", () -> p.watch.input(DECKS));
         p.step("another deck, and presses before it is up", () -> p.watch.fastAfterDeck(1, "Animals", GOOD, AGAIN));
         p.step("the deck list again", () -> p.watch.input(DECKS));
-        p.anki.deckMs = 4000;
+        p.anki.deckMs = 4800;
         p.slowStep("a deck that takes too long", () -> {
-            p.watch.startDeck(0, "Teapots");
+            p.untilAnswered(() -> p.watch.startDeck(0, "Teapots"));
             p.pass(2300);
-            p.watch.input(GOOD);
-            p.pass(300);
-            p.watch.input(GOOD);
-            p.pass(300);
-            p.watch.input(AGAIN);
+            p.untilAnswered(() -> p.watch.input(GOOD));
+            p.untilAnswered(() -> p.watch.input(GOOD));
+            p.untilAnswered(() -> p.watch.input(AGAIN));
         });
+        p.anki.deckMs = 60_000;
+        p.startDeck("a deck that takes even longer", 1, "Animals");
+        p.slowStep("its cards left, once it is up", () -> p.pass(60_000));
         p.anki.sideMs = 3000;
         p.slowStep("AnkiDroid is slow to show the next card", () -> p.watch.fast(GOOD, HARD, GOOD, EASY));
         p.compareWith("review/fast_presses.txt");

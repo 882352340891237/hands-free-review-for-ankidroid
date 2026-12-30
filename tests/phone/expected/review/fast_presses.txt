@@ -44,6 +44,15 @@
   watch: STATUS=5
   watch counts: COUNTS=1,1,0
 
+> a deck that takes even longer
+  answer: ACK
+  phone: opens .IntentHandler for deck 200
+  watch: STATUS=0 REVIEW_OPEN=1 COUNTS=
+
+> its cards left, once it is up
+  AnkiDroid: opens Spanish::Animals (screen)
+  watch counts: COUNTS=3,1,0
+
 > AnkiDroid is slow to show the next card
   answer: ACK
   answer: NACK

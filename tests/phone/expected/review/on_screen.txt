@@ -93,24 +93,32 @@
   voice: en-US: Which end do you pour from?
   watch counts: COUNTS=1,1,0
 
-> Undo with nothing left
+> Undo
   AnkiDroid: undone, back to card 3
-  AnkiDroid: undone, back to card 2
-  AnkiDroid: undone, back to card 1
-  answer: ACK
-  answer: ACK
-  answer: ACK
   answer: ACK
   voice: en-US: Undone.
   voice: (200 ms pause)
   voice: en-US: Is it short and stout?
+  watch counts: COUNTS=2,0,0
+
+> Undo again
+  AnkiDroid: undone, back to card 2
+  answer: ACK
   voice: en-US: Undone.
   voice: (200 ms pause)
   voice: en-US: How many lids has a teapot?
+  watch counts: COUNTS=3,0,0
+
+> Undo the first
+  AnkiDroid: undone, back to card 1
+  answer: ACK
   voice: en-US: Undone.
   voice: (200 ms pause)
   voice: en-US: Where does a teapot sleep?
   watch counts: COUNTS=4,0,0
+
+> Undo with nothing left
+  answer: ACK
 
 > AnkiDroid's deck list
   watch review: REVIEW_OPEN=0

@@ -106,11 +106,12 @@ final class AnkiScreen {
         deckOpeningSince = SystemClock.elapsedRealtime();
     }
 
-    /** AnkiDroid opened a screen: the deck's own, if one was opening. */
-    void screenOpened() {
-        if (deckOpeningSince == 0) return;
+    /** AnkiDroid opened a screen: the deck's own, if one was opening. Returns whether one was. */
+    boolean screenOpened() {
+        if (deckOpeningSince == 0) return false;
         deckOpeningSince = 0;
         holdPresses(500);
+        return true;
     }
 
     /** Waits until the last press is done. False if a press now could only hit the last card. */

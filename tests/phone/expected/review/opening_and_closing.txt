@@ -40,3 +40,4 @@
 
 > always: a review
   voice: en-US: Where does a teapot sleep?
+  watch: START_APP
