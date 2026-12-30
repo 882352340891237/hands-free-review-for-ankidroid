@@ -125,6 +125,13 @@ final class Phone {
         return false;
     }
 
+    /** Sends one message and waits for the answer, as the watch does before it sends the next. */
+    void untilAnswered(Runnable message) {
+        int before = watch.answers();
+        message.run();
+        while (watch.answers() == before) tick(TICK_MS, TICK_MS);
+    }
+
     /** Lets this much of the phone's time pass. */
     void pass(long ms) {
         for (long at = 0; at < ms; at += 100) tick(100, 2);

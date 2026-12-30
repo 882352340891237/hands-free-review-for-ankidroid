@@ -43,6 +43,7 @@ final class FakeWatch {
     private final Map<Integer, String> keyNames = new TreeMap<>();
     private final UniversalRequestResponse listener;
     private final Queue<Runnable> waiting = new ConcurrentLinkedQueue<>();
+    private volatile int answers;
 
     FakeWatch(Application app, Transcript transcript) {
         this.transcript = transcript;
@@ -123,6 +124,11 @@ final class FakeWatch {
         if (next != null) next.run();
     }
 
+    /** How many messages the phone has answered. */
+    int answers() {
+        return answers;
+    }
+
     void input(int number) {
         Bundle dict = new Bundle();
         put(dict, 0, number);
@@ -160,6 +166,7 @@ final class FakeWatch {
                     Bundle outcome = result.getBundle("TRANSMISSION_RESULTS");
                     String answer = outcome == null ? "none" : outcome.getString("TYPE");
                     transcript.add("answer", answer);
+                    answers++;
                     if (answer.equals("ACK")) sendNext();
                     if (answer.equals("NACK")) waiting.clear();
                 }
