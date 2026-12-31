@@ -4,7 +4,7 @@ package com.reviewremote.helper.wording;
  * Characters that mark something in a card's text between two steps of the wording. No card has control characters
  * of its own, so nothing on a card can be taken for one. None of them reaches the voice.
  *
- * They are Strings, not chars, because "" + 'a' + 'b' is text and 'a' + 'b' is a number.
+ * They are Strings, not chars (but for the last, which is a range), because "" + 'a' + 'b' is text and 'a' + 'b' is a number.
  */
 final class Mark {
     private Mark() {}
@@ -32,4 +32,6 @@ final class Mark {
     /** The rest of this piece is in the user's own language: the words of one of their rules. */
     static final String IN_HOME_LANGUAGE = "\u0014";
     static final String MINUS = "\u0015";
+    /** The card itself gives the language from here on: this character plus the ordinal of a {@link TextLanguage}. */
+    static final char LANGUAGE = '\u0016', LAST_LANGUAGE = '\u0019';
 }

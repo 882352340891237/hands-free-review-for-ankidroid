@@ -20,7 +20,7 @@ public final class CardText {
     private CardText() {}
 
     /** The rest of a tag, up to its ">", allowing for ">" inside its quoted attributes and for one quote too many. */
-    private static final String REST_OF_TAG = "(?:[\"'](?=\\s*>)|[^>\"']|\"[^\"]*\"|'[^']*')*+>";
+    static final String REST_OF_TAG = "(?:[\"'](?=\\s*>)|[^>\"']|\"[^\"]*\"|'[^']*')*+>";
     private static final Pattern ANY_TAG = Pattern.compile("</?[a-zA-Z]" + REST_OF_TAG);
     private static final Pattern PICTURE = Pattern.compile("(?i)<(img|svg|canvas|video)\\b");
     private static final Pattern PICTURE_TAG = Pattern.compile("(?i)<img\\b" + REST_OF_TAG);
@@ -59,12 +59,18 @@ public final class CardText {
 
     // ---- what the app asks for
 
-    /** A side as it is to be read aloud, with {@link Mark}s. formulasInWords: in English words, not with signs. */
-    static List<String> toHear(String html, boolean formulasInWords) {
-        String text = basics(gapsInWords(visible(html)));
+    /** A side as it is to be read aloud, with {@link Mark}s. */
+    static List<String> toHear(String html, LanguagePair pair) {
+        String text = LanguageMarks.inHtml(gapsInWords(visible(html)), pair);
+        return lines(LanguageMarks.onWords(heard(text, pair.homeIsEnglish())));
+    }
+
+    /** formulasInWords: in English words, not with signs. */
+    private static String heard(String html, boolean formulasInWords) {
+        String text = basics(html);
         text = formulasInWords ? Formulas.inWords(text) : Formulas.withSigns(text);
         text = JAPANESE_READING.matcher(text).replaceAll("");
-        return lines(NUMBERED_PINYIN.matcher(text).replaceAll(""));
+        return NUMBERED_PINYIN.matcher(text).replaceAll("");
     }
 
     private static List<String> toSee(String html) {
@@ -226,7 +232,7 @@ public final class CardText {
         Set<String> labels = new LinkedHashSet<>();
         if (template == null) return labels;
         String text = template.replaceAll("\\{\\{[#^/][^}]*\\}\\}", "\n").replaceAll("\\{\\{[^}]*\\}\\}", FIELD);
-        for (String line : toHear(text, true)) {
+        for (String line : lines(heard(gapsInWords(visible(text)), true))) {
             if (!line.contains(FIELD) && !line.equals(SEPARATOR)) labels.add(key(line));
         }
         return labels;

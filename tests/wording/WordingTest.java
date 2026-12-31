@@ -30,6 +30,47 @@ public class WordingTest {
         System.out.println("FAILED got " + got + "\n      want " + want);
     }
 
+    /** Short Spanish texts that look English. */
+    private static void shortSpanish() {
+        String es = "Spanish::Penguins";
+        check(es, "Grammar for penguins", "anduve: preterite, a waddle that is over",
+                "en:Grammar for penguins", "es:anduve|en:preterite, a waddle that is over");
+        check(es, "Grammar for penguins", "bañarse: take a bath<br>caerse: fall into the sea",
+                "en:Grammar for penguins", "es:bañarse|en:take a bath|p:350|es:caerse|en:fall into the sea");
+        // Words of both languages stay in the language of their side.
+        check(es, "Penguins use this word", "informal: only with other penguins",
+                "en:Penguins use this word", "en:informal: only with other penguins");
+        check(es, "Which penguins say vos?", "Those that like ice", "en:Which penguins say|es:vos", "en:Those that like ice");
+        check(es, "el tango", "a dance for penguins", "es:el tango", "en:a dance for penguins");
+        check(es, "el mar", "sea", "es:el mar", "en:sea");
+    }
+
+    /** The card gives the language of a part of it: that wins over any guess. */
+    private static void languageMarks() {
+        String es = "Spanish::Penguins";
+        String grammar = "Grammar for penguins", said = "en:" + grammar;
+        check(es, grammar, "<span lang=\"es\">Come once con sal</span>", said, "es:Come once con sal");
+        check(es, grammar, "<span lang=\"es\">sin</span>: without a hat. No hat is no sin.", said, "es:sin|en:without a hat. No hat is no sin.");
+        // The second "sin" is the one that is marked.
+        check(es, grammar, "Is it a sin to go <span lang=\"es\">sin</span> a hat?", said, "en:Is it a sin to go|es:sin|en:a hat?");
+        check(es, grammar, "<i lang=es-MX>p<b>one</b></i>: lays eggs", said, "es:pone|en:lays eggs");
+        check(es, grammar, "Say <span lang='es'>once (con pan)</span> or <span lang=\"es\">¿once?</span> loudly",
+                said, "en:Say|es:once|p:150|es:con pan|p:150|en:or|es:¿once?|en:loudly");
+        check(es, grammar, "<div lang=\"es\">Come once<br>once <span lang=\"en\">once more</span> once</div>",
+                said, "es:Come once|p:350|es:once|en:once more|es:once");
+        // The words that aren't marked are most likely not Spanish.
+        check(es, grammar, "After <span lang=\"es\">hay</span><br><span lang=\"es\">once</span> (plural)", said, "en:After|es:hay|p:350|es:once|p:150|en:plural");
+        check(es, "<span lang=\"es\">hotel + bar</span>", "hotel and bar", "es:hotel más bar", "en:hotel and bar");
+        check(es, grammar, "<span lang=\"es\">come</span> + food, or salt + <span lang=\"es\">come</span>", said, "es:come|en:plus food, or salt plus|es:come");
+        // Hidden text says nothing about the rest, and a language that isn't one of the card's two is left alone.
+        check(es, grammar, "<div aria-hidden=\"true\" lang=\"es\">once</div>only once", said, "en:only once");
+        check(es, grammar, "<span lang=\"es\">once<span aria-hidden=\"true\"> (a note)</span></span> is eleven", said, "es:once|en:is eleven");
+        check(es, grammar, "<span lang=\"fr\">pain</span> is bread", said, "en:pain is bread");
+        check("French::Penguins", "<span lang=\"fr\">table</span>", "table", "fr:table", "en:table");
+        // Without a language in the deck's name, the mark gives the card's other language too.
+        check("Penguins", "Is it <span lang=\"fr\">table</span>?", "Yes", "en:Is it|fr:table?", "en:Yes");
+    }
+
     /** Decks for people whose own language isn't English. */
     private static void otherHomes() throws Exception {
         use("de", Rule.defaults(true));
@@ -248,6 +289,8 @@ public class WordingTest {
             bad++;
             System.out.println("FAILED plain: " + t[0] + " >> " + t[1]);
         }
+        shortSpanish();
+        languageMarks();
         bad += DeckTreeTest.run();
         // As seen in shared decks
         check("German", "die Lampe<div>/ˈlampə/</div>", "lamp", "de:die Lampe", "en:lamp");

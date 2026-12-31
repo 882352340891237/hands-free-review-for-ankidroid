@@ -97,7 +97,7 @@ How it works:
 1. The deck's name gives the language. "Swedish::Food" is Swedish.
 2. Each side is split into lines, sentences and brackets.
 3. Each part gets a language, from a word list, its spelling and its alphabet.
-4. Unclear words, such as "hotel", go by what that side of the card usually is.
+4. Unclear words, such as "hotel", go by what that side of the card usually is. If the guess is wrong, a [`lang` attribute](docs/reading-aloud.md#marking-a-card) on the card settles it.
 5. Each part goes to the phone's TTS with its language.
 
 To add a language:

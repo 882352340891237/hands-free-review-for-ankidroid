@@ -73,23 +73,26 @@ public final class Wording {
         spoken.hasQuestionPicture = CardText.hasPicture(questionHtml);
         spoken.hasAnswerPicture = CardText.hasPicture(answerHtml);
 
-        List<String> question = CardText.questionPart(CardText.toHear(questionHtml, pair.homeIsEnglish()), labels);
-        List<String> answer = CardText.answerPart(CardText.toHear(answerHtml, pair.homeIsEnglish()), question, labels);
+        List<String> question = CardText.questionPart(CardText.toHear(questionHtml, pair), labels);
+        LanguageMarks answerMarks = new LanguageMarks(CardText.answerPart(CardText.toHear(answerHtml, pair), question, labels));
+        LanguageMarks questionMarks = new LanguageMarks(question);
+        question = questionMarks.lines;
+        List<String> answer = answerMarks.lines;
         boolean isChinese = Pronunciation.hasChinese(question) || Pronunciation.hasChinese(answer);
         question = Pronunciation.removed(question, isChinese);
         answer = Pronunciation.removed(withoutRepeats(answer), isChinese);
         // The gap of a cloze card was filled with a picture: there's nothing to say.
         if (spoken.hasAnswerPicture && isOnlyGaps(answer)) answer = new ArrayList<>();
 
-        guessLanguages(spoken, card, question, answer, usualQuestion, usualAnswer);
+        guessLanguages(spoken, card, question, questionMarks, answer, answerMarks, usualQuestion, usualAnswer);
         TextLanguage questionLanguage = spoken.questionLanguage, answerLanguage = spoken.answerLanguage;
         if (addsArticles && pair.homeIsEnglish() && pair.isLanguageDeck
                 && questionLanguage == TextLanguage.HOME && answerLanguage == TextLanguage.DECK) {
             card.articles.addToMeaning(question, answer);
         }
         boolean isMixed = pair.isLanguageDeck || questionLanguage == TextLanguage.DECK || answerLanguage == TextLanguage.DECK;
-        spoken.question = new SideReader(card, questionLanguage, true, isMixed).read(question);
-        spoken.answer = new SideReader(card, answerLanguage, false, isMixed).read(answer);
+        spoken.question = new SideReader(card, questionMarks, questionLanguage, true, isMixed).read(question);
+        spoken.answer = new SideReader(card, answerMarks, answerLanguage, false, isMixed).read(answer);
         return spoken;
     }
 
@@ -103,18 +106,18 @@ public final class Wording {
     }
 
     /** Works out the language of both sides together, because one can settle the other. */
-    private static void guessLanguages(Spoken spoken, CardLanguage card, List<String> questionLines, List<String> answerLines,
-            TextLanguage usualQuestion, TextLanguage usualAnswer) {
+    private static void guessLanguages(Spoken spoken, CardLanguage card, List<String> questionLines, LanguageMarks questionMarks,
+            List<String> answerLines, LanguageMarks answerMarks, TextLanguage usualQuestion, TextLanguage usualAnswer) {
         LanguagePair pair = card.pair;
         TextLanguage unclear = TextLanguage.UNCLEAR;
         // A meaning often has an example sentence under it, in the other language: the first lines count. With both
         // word lists, all lines together are the better guess.
         boolean firstLinesCount = pair.isLanguageDeck && !(pair.homeIsEnglish() && pair.deckIsSpanish());
         if (firstLinesCount) {
-            questionLines = card.guesser.firstClearLine(questionLines);
-            answerLines = card.guesser.firstClearLine(answerLines);
+            questionLines = card.guesser.firstClearLine(questionLines, questionMarks);
+            answerLines = card.guesser.firstClearLine(answerLines, answerMarks);
         }
-        TextLanguage question = card.guesser.language(questionLines), answer = card.guesser.language(answerLines);
+        TextLanguage question = card.guesser.language(questionLines, questionMarks), answer = card.guesser.language(answerLines, answerMarks);
         if (pair.isLanguageDeck) {
             // A word that fits both ("sin", "hotel") is what this side usually is, or else the language that the other
             // side isn't.
@@ -124,7 +127,8 @@ public final class Wording {
             } else if (firstLinesCount && !isUsualKnown && (question == answer || question == unclear || answer == unclear)) {
                 // Unclear, or both alike ("chat", "cat"): the side that looks more like the deck's language is that
                 // one, unless both sides are clearly in one language.
-                double questionScore = card.guesser.score(questionLines), answerScore = card.guesser.score(answerLines);
+                double questionScore = card.guesser.score(questionLines, questionMarks);
+                double answerScore = card.guesser.score(answerLines, answerMarks);
                 if (Math.abs(questionScore - answerScore) > .5 && Math.min(Math.abs(questionScore), Math.abs(answerScore)) < 5) {
                     question = questionScore > answerScore ? TextLanguage.DECK : TextLanguage.HOME;
                     answer = pair.opposite(question);

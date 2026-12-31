@@ -461,6 +461,8 @@ Both apps, after a clean-up of the code. They do the same as before, but for:
 - Phone app: Undo at the very moment that the last words end no longer stops the reading.
 - Phone app: when a deck was slow to open, the watch kept the last deck's cards left until the next press.
 - Phone app: after the watch app closed itself because nothing happened, it didn't open again if you came back to the review within 2 minutes.
+- Phone app: a `lang` attribute on a part of a card (`<span lang="es">`) now decides its voice in every deck, not only in decks without a language in their name.
+- Phone app, Spanish decks: common verb forms ("anduve", "haga"), a short word before a colon ("anduve: preterite"), "vos", and nouns that English has too ("el tango") get the Spanish voice more often.
 - Watch app: a card or the deck list that comes up under a finger already on the screen is not affected when the finger lifts.
 
 For developers: tests for whole reviews, every phone screen and the watch app, which GitHub runs for each push; smaller files with one job each; `make` and `make test`; and [why things are the way they are](docs/decisions.md).

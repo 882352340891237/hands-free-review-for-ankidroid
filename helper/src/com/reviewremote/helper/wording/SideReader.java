@@ -23,7 +23,6 @@ final class SideReader {
     /** An ending that can be left out: "word(s)". */
     private static final Pattern OPTIONAL_ENDING = Pattern.compile("(?<=\\p{Ll}{3})\\((se|es|s|ed|er|ly|ing)\\)(?!\\p{L})");
     /** All of the meaning in brackets: "to (finish)". */
-    /** All of the meaning in brackets: "to (finish)". */
     private static final Pattern ALL_IN_BRACKETS = Pattern.compile("(?i)((?:to|the) )\\(([^()]+)\\)\\s*");
     /** Runs of text in another alphabet (Greek only from 3 letters: a single one is maths). */
     private static final Pattern OTHER_ALPHABET = Pattern.compile(
@@ -36,7 +35,10 @@ final class SideReader {
 
     private final CardLanguage card;
     private final LanguagePair pair;
+    private final LanguageMarks marks;
     private final TextLanguage sideLanguage;
+    /** The language of a piece that could be either. */
+    private TextLanguage lean;
     private final boolean isQuestion;
     /** Whether words of the other language get their own voice. Elsewhere, an odd word is more likely to be slang or a name. */
     private final boolean isMixed;
@@ -47,9 +49,10 @@ final class SideReader {
     private int lineFrom;
     private boolean isLineStart;
 
-    SideReader(CardLanguage card, TextLanguage sideLanguage, boolean isQuestion, boolean isMixed) {
+    SideReader(CardLanguage card, LanguageMarks marks, TextLanguage sideLanguage, boolean isQuestion, boolean isMixed) {
         this.card = card;
         this.pair = card.pair;
+        this.marks = marks;
         this.sideLanguage = sideLanguage;
         this.isQuestion = isQuestion;
         this.isMixed = isMixed;
@@ -58,6 +61,7 @@ final class SideReader {
     /** All parts with | between them, or null if there is nothing to say. */
     String read(List<String> lines) {
         isOnlyLine = lines.size() == 1;
+        lean = marks.leanOfOthers(sideLanguage, card.guesser.languageOfUnmarked(marks.lines, marks));
         for (String line : lines) {
             if (!parts.isEmpty()) addPause(PAUSE_BETWEEN_LINES);
             lineFrom = parts.size();
@@ -218,10 +222,14 @@ final class SideReader {
         String[] pieces = text.replace(SLASH, "\n, ").split("(?<=[.?!;:])\\s+(?=\\S)|\n");
         List<Run> runs = new ArrayList<>();
         for (String piece : pieces) {
-            TextLanguage language = onlyLanguage != null ? TextLanguage.HOME
-                    : card.guesser.languageOfPiece(piece, sideLanguage, startsLine && runs.isEmpty(), lineFrom > 0);
-            if (language == TextLanguage.MI || !isMixed && onlyLanguage == null) LanguageGuesser.addRun(runs, piece, language);
-            else card.guesser.addRuns(runs, piece, language);
+            for (Run part : marks.runs(piece)) {
+                boolean isGiven = part.language != TextLanguage.UNCLEAR && onlyLanguage == null;
+                TextLanguage language = isGiven ? part.language : onlyLanguage != null ? TextLanguage.HOME
+                        : card.guesser.languageOfPiece(part.text, lean, startsLine && runs.isEmpty(), lineFrom > 0);
+                boolean isWhole = isGiven || language == TextLanguage.MI || !isMixed && onlyLanguage == null;
+                if (isWhole) LanguageGuesser.addRun(runs, part.text, language);
+                else card.guesser.addRuns(runs, part.text, language);
+            }
         }
         for (Run run : runs) {
             String said = Symbols.marksInWords(run.text, pair.codeOf(run.language == TextLanguage.MI ? TextLanguage.UNCLEAR : run.language));

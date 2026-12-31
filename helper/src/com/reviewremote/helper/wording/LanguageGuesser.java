@@ -30,13 +30,14 @@ final class LanguageGuesser {
     private static final Set<String> SPANISH_SMALL_WORDS = new HashSet<>(Arrays.asList(("a el la los las un una unos unas del al y o "
             + "en que con por para se es está son su sus mi mis tu tus lo le les te muy más qué cómo cuándo dónde quién "
             + "cuál si sí yo tú él ella nosotros vosotros ustedes usted ellos ellas pero como de ha he hay fue ser "
-            + "estar tener hacer ir soy eres estoy está están ya nos os este esta esto ese esa eso sin sobre").split(" ")));
+            + "estar tener hacer ir soy eres estoy está están ya nos os vos este esta esto ese esa eso sin sobre").split(" ")));
     private static final Set<String> ENGLISH_SMALL_WORDS = new HashSet<>(Arrays.asList(("the a an of to and is are in on for with "
             + "you i it that this not be or my he she we they do does did what how when why where who your his her its "
             + "from by at as was were have has had can will would if but so there their them us our which one "
             + "than then up out about into name names word words also called used don't doesn't versa per vs it's i'm you're isn't").split(" ")));
     /** In "y = mx + b", the y isn't Spanish and the a of "a + b" isn't English. */
     private static final Pattern FORMULA_SIGN = Pattern.compile("[=" + EQUALS + NOT_EQUAL + PLUS + MINUS + "\u00b2\u00b3^]");
+    private static final Pattern SPANISH_NOUN = Pattern.compile("\\s*(?i:el|la|los|las|una?|unos|unas)\\s+(\\p{Ll}+)\\s*");
     private static final Pattern MACRON = Pattern.compile("[āēīōūĀĒĪŌŪ]");
     /** Any word that "mi" can have: every syllable ends in a vowel. */
     private static final Pattern MI_WORD = Pattern.compile("(?:(?:ng|wh|[hkmnprtw])?[aeiouāēīōū])+");
@@ -53,21 +54,30 @@ final class LanguageGuesser {
 
     // ---- a side
 
-    /** A side's language over all its lines, or UNCLEAR. */
-    TextLanguage language(List<String> lines) {
-        String text = outsideBrackets(lines);
-        if (pair.isMi) {
-            int score = miScore(text);
-            return score > 0 ? TextLanguage.MI : score < 0 ? TextLanguage.HOME : TextLanguage.UNCLEAR;
-        }
-        double score = score(text);
+    /** A side's language over all its lines, or UNCLEAR. marks: the words of the side that have a language on the card. */
+    TextLanguage language(List<String> lines, LanguageMarks marks) {
+        return languageOf(score(lines, marks));
+    }
+
+    /** The language that the words without one on the card look like. */
+    TextLanguage languageOfUnmarked(List<String> lines, LanguageMarks marks) {
+        return languageOf(unmarkedScore(marks.unmarked(outsideBrackets(lines))));
+    }
+
+    private TextLanguage languageOf(double score) {
+        if (pair.isMi) return score > 0 ? TextLanguage.MI : score < 0 ? TextLanguage.HOME : TextLanguage.UNCLEAR;
         // A deck that isn't about a language has few foreign texts, so those need to be clearer.
         if (score >= (pair.isLanguageDeck ? 2 : 4)) return TextLanguage.DECK;
         return score <= -2 ? TextLanguage.HOME : TextLanguage.UNCLEAR;
     }
 
-    double score(List<String> lines) {
-        return score(outsideBrackets(lines));
+    double score(List<String> lines, LanguageMarks marks) {
+        String text = outsideBrackets(lines);
+        return marks.score(text, pair) + unmarkedScore(marks.unmarked(text));
+    }
+
+    private double unmarkedScore(String text) {
+        return pair.isMi ? miScore(text) : score(text);
     }
 
     /** Notes in brackets are often in the other language. */
@@ -78,10 +88,10 @@ final class LanguageGuesser {
     }
 
     /** The first line that says something. */
-    List<String> firstClearLine(List<String> lines) {
+    List<String> firstClearLine(List<String> lines, LanguageMarks marks) {
         for (String line : lines) {
             List<String> only = Collections.singletonList(line);
-            if (score(only) != 0) return only;
+            if (score(only, marks) != 0) return only;
         }
         return lines;
     }
@@ -111,23 +121,34 @@ final class LanguageGuesser {
      * before it. isBelow: there are lines above this one.
      */
     TextLanguage languageOfPiece(String text, TextLanguage side, boolean startsLine, boolean isBelow) {
+        boolean isSpanishAndEnglish = pair.homeIsEnglish() && pair.deckIsSpanish();
         // Other languages have macrons too, but not Spanish or English.
-        if (pair.homeIsEnglish() && pair.deckIsSpanish() && MACRON.matcher(text).find()) return TextLanguage.MI;
+        if (isSpanishAndEnglish && MACRON.matcher(text).find()) return TextLanguage.MI;
         if (pair.isMi) {
             int score = miScore(text);
             return score > 0 ? TextLanguage.MI : score == 0 ? side : TextLanguage.HOME;
         }
+        if (isSpanishAndEnglish && isSpanishNoun(text)) return TextLanguage.DECK;
         double score = score(text);
         // Beside another alphabet, English words are English, and "kitab" isn't.
         if (pair.homeIsEnglish() && pair.isLanguageDeck && pair.deckHasOtherAlphabet() && score != 0) {
             return score > 0 ? TextLanguage.DECK : TextLanguage.HOME;
         }
         double needed;  // how clear a piece must be to differ from its side
-        if (startsLine && text.trim().split("\\s+").length <= 2) needed = 3.6;  // a word or two don't say much ("red, rojo")
-        else if (pair.homeIsEnglish() && pair.deckIsSpanish()) needed = 2;
+        boolean isShort = text.trim().split("\\s+").length <= 2;
+        boolean isExplained = side == TextLanguage.HOME && text.endsWith(":") && isSpanishAndEnglish;
+        if (startsLine && isShort && isExplained) needed = 1.4;  // "anduve: preterite"
+        else if (startsLine && isShort) needed = 3.6;  // a word or two don't say much ("red, rojo")
+        else if (isSpanishAndEnglish) needed = 2;
         else needed = isBelow ? .5 : 1.5;  // an example sentence is often in the other language
         double lean = side == TextLanguage.DECK ? needed : side == TextLanguage.HOME ? -needed : 0;
         return score + lean > 0 ? TextLanguage.DECK : TextLanguage.HOME;
+    }
+
+    /** "el tango": a short text says little by its words, but English has no such article. */
+    private boolean isSpanishNoun(String text) {
+        Matcher m = SPANISH_NOUN.matcher(text);
+        return m.matches() && wordLists.isSpanish(m.group(1));
     }
 
     /** Splits a text so that words of the other language inside a sentence get the right voice. */

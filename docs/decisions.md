@@ -45,6 +45,7 @@ Why the apps are built the way they are, for whoever changes them next. The code
 
 - **Rules, not AI.** The text is made on the phone when the card comes up. New cards work at once, nothing leaves the phone, and nothing has to be stored in the cards.
 - **The language comes from the deck's name** ("Swedish::Food"), then from word lists, spelling and alphabet for each part of a side. AnkiDroid doesn't know what language a card is in.
+- **A `lang` attribute wins over the guess**, as whoever wrote it knows. Its words are kept in a list beside the text, not as signs in it, so that the patterns for brackets, symbols and rules see the same text with and without marks.
 - **Word lists for Spanish and English only.** They came first. For other languages there are only counts of typical groups of three letters, which take far less room. With another language than English as your own, those are used for all.
 - **People's own signs are rules in a list** ("My rules"), not in the code, as `()` means something else on everyone's cards. A chatbot can write the rules, by copy and paste, so the app needs no internet permission.
 - **A quiet moment before the first words**, because Bluetooth speakers and Android Auto cut off the start of a sound.

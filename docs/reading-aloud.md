@@ -4,7 +4,7 @@ TTS reads exactly what it's given, so the phone app puts the text into words fir
 
 ## Steps
 
-1. Fill in an answer that is to be typed. Drop scripts, pictures, sound tags, hidden text and tiny print.
+1. Fill in an answer that is to be typed. Drop scripts, pictures, sound tags, hidden text and tiny print. Text with `aria-hidden="true"` counts as hidden.
 2. Mark cloze gaps. Put formulas and powers into words.
 3. Drop template labels, the question repeated on the answer side, and anything below a line across the answer. Drop phonetic spelling (`/ˈlampə/`), pinyin beside Chinese characters, and a numbered line that repeats one above it.
 4. Stress bold or underlined text, if it's one of several meanings.
@@ -17,11 +17,13 @@ TTS reads exactly what it's given, so the phone app puts the text into words fir
 
 - The language comes from the deck's name, or that of a deck above it. Nearly every language works by its English name, and many by their own ("Deutsch", "Italiano").
 - If the name has no language, a `lang` attribute in the card's HTML counts (`<span lang="ja">`).
+- A `lang` attribute also settles the language of the words in it, whatever they look like. See [Marking a card](#marking-a-card).
 - Japanese, Chinese, Korean, Cyrillic, Greek, Arabic, Hebrew, Hindi and Thai are recognised in any deck by their alphabet.
 - Other words are looked up in an English word list. In a Swedish deck, "bread" is in the list, so it's English. "Bröd" isn't, so it's Swedish.
 - Many words are in both languages. Then the spelling counts, and which side of the card looks more Swedish.
 - If it's still unclear, it goes by the language that side of that card type usually has.
 - If your own language isn't English, only spelling and alphabet are used.
+- In a Spanish deck, a word or two before a colon ("anduve: preterite") only has to look a little Spanish, and `el tango` is Spanish because of its article.
 - With no voice for a language, your own language's voice is used.
 
 What goes wrong:
@@ -31,6 +33,13 @@ What goes wrong:
 - A deck whose name has no language, such as a course code, gets the English voice for words in Latin letters. Put the language in the name.
 - Chinese meanings beside Japanese can get the Japanese voice, if every character is used in both.
 - Two languages with the same non-Latin alphabet, such as Russian and Ukrainian, get one voice.
+
+## Marking a card
+
+Cards need no marks, but two attributes in a field's or template's HTML help where the guess is wrong:
+
+- **`lang`** gives the language of a part: `<span lang="es">sin</span>: without`. It wins over the guess. It can be the deck's language or your own, and others are ignored. The words that aren't marked are then taken for the other language, unless they clearly aren't. With the same word marked in one place and not in another, they are matched by their order on the card, so a word in a note that isn't read can throw that off.
+- **`aria-hidden="true"`** leaves a part out of the reading, such as a label or a note: `<div aria-hidden="true">Grammar</div>`. It still shows on the screen. Screen readers skip it too.
 
 ## Examples
 
