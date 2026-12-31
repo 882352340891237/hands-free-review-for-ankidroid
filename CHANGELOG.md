@@ -462,7 +462,10 @@ Both apps, after a clean-up of the code. They do the same as before, but for:
 - Phone app: when a deck was slow to open, the watch kept the last deck's cards left until the next press.
 - Phone app: after the watch app closed itself because nothing happened, it didn't open again if you came back to the review within 2 minutes.
 - Phone app: a `lang` attribute on a part of a card (`<span lang="es">`) now decides its voice in every deck, not only in decks without a language in their name.
-- Phone app, Spanish decks: common verb forms ("anduve", "haga"), a short word before a colon ("anduve: preterite"), "vos", and nouns that English has too ("el tango") get the Spanish voice more often.
+- Phone app: a sentence with a gap under an English instruction gets one voice for all its pieces, and a short word before a colon ("dormait: imperfect") gets the deck's voice more often.
+- Phone app, Spanish decks: common verb forms ("anduve", "haga"), "vos", verbs with a pronoun ("bailarlo") and nouns that English has too ("el tango") get the Spanish voice more often.
+- Phone app: a note such as "(not morsa)" in a long answer is read. In a short answer it's still left out, as a hint for the question.
+- Phone app: in "hat (red hat, wet hat)", "hat" is no longer stressed and run together with the brackets.
 - Watch app: a card or the deck list that comes up under a finger already on the screen is not affected when the finger lifts.
 
 For developers: tests for whole reviews, every phone screen and the watch app, which GitHub runs for each push; smaller files with one job each; `make` and `make test`; and [why things are the way they are](docs/decisions.md).

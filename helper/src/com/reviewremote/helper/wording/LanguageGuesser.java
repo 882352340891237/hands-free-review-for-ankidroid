@@ -37,7 +37,10 @@ final class LanguageGuesser {
             + "than then up out about into name names word words also called used don't doesn't versa per vs it's i'm you're isn't").split(" ")));
     /** In "y = mx + b", the y isn't Spanish and the a of "a + b" isn't English. */
     private static final Pattern FORMULA_SIGN = Pattern.compile("[=" + EQUALS + NOT_EQUAL + PLUS + MINUS + "\u00b2\u00b3^]");
-    private static final Pattern SPANISH_NOUN = Pattern.compile("\\s*(?i:el|la|los|las|una?|unos|unas)\\s+(\\p{Ll}+)\\s*");
+    private static final Pattern SPANISH_NOUN = Pattern.compile("[\\s,]*(?i:el|la|los|las|una?|unos|unas)\\s+(\\p{Ll}+)\\s*");
+    /** "el chef, la chef" */
+    private static final Pattern BOTH_GENDERS = Pattern.compile("[\\s,]*(?i:el|un)\\s+\\p{Ll}+,\\s+(?i:la|una)\\s+\\p{Ll}+\\s*");
+    private static final Pattern ABOUT_SPANISH = Pattern.compile("(?i)^\\W*((why|what|when|where|which|who|how)\\b.*\\?|use )");
     private static final Pattern MACRON = Pattern.compile("[āēīōūĀĒĪŌŪ]");
     /** Any word that "mi" can have: every syllable ends in a vowel. */
     private static final Pattern MI_WORD = Pattern.compile("(?:(?:ng|wh|[hkmnprtw])?[aeiouāēīōū])+");
@@ -136,17 +139,20 @@ final class LanguageGuesser {
         }
         double needed;  // how clear a piece must be to differ from its side
         boolean isShort = text.trim().split("\\s+").length <= 2;
-        boolean isExplained = side == TextLanguage.HOME && text.endsWith(":") && isSpanishAndEnglish;
+        boolean isExplained = side == TextLanguage.HOME && text.endsWith(":") && pair.isLanguageDeck;
         if (startsLine && isShort && isExplained) needed = 1.4;  // "anduve: preterite"
         else if (startsLine && isShort) needed = 3.6;  // a word or two don't say much ("red, rojo")
         else if (isSpanishAndEnglish) needed = 2;
         else needed = isBelow ? .5 : 1.5;  // an example sentence is often in the other language
+        // "Why un, not una?" and "(use gustar)" are English about Spanish words, whatever is around them.
+        if (isSpanishAndEnglish && score < 1 && ABOUT_SPANISH.matcher(text).find()) return TextLanguage.HOME;
         double lean = side == TextLanguage.DECK ? needed : side == TextLanguage.HOME ? -needed : 0;
         return score + lean > 0 ? TextLanguage.DECK : TextLanguage.HOME;
     }
 
     /** "el tango": a short text says little by its words, but English has no such article. */
     private boolean isSpanishNoun(String text) {
+        if (BOTH_GENDERS.matcher(text).matches()) return true;
         Matcher m = SPANISH_NOUN.matcher(text);
         return m.matches() && wordLists.isSpanish(m.group(1));
     }
@@ -170,7 +176,9 @@ final class LanguageGuesser {
                     && areNeighbours(text, words, first - 1) && isSmallWordOfOther(text, words.get(first - 1), language)) first--;
             while (last + 1 < words.size() && areNeighbours(text, words, last)
                     && (foreign.get(last + 1) == 1
+                    || foreign.get(last + 1) == 0 && isBetween(text, words, foreign, last + 1)
                     || foreign.get(last + 1) == 0 && isSmallWordOfOther(text, words.get(last + 1), language)
+                    || language == TextLanguage.HOME && isSpanishNoun(text.substring(words.get(last)[0], words.get(last + 1)[1]))
                     || language == TextLanguage.DECK && isEnglishMe(text, words, foreign, last + 1))) last++;
             // Spanish uses single English words as its own ("el chef"), and says them its own way.
             if (language == TextLanguage.DECK && last == first && words.size() > 1) continue;
@@ -185,6 +193,11 @@ final class LanguageGuesser {
 
     private static boolean areNeighbours(String text, List<int[]> words, int i) {
         return text.substring(words.get(i)[1], words.get(i + 1)[0]).trim().isEmpty();
+    }
+
+    /** "after a nap": the "a" could be either, but not with the other language on both sides. */
+    private static boolean isBetween(String text, List<int[]> words, List<Integer> foreign, int i) {
+        return i + 1 < words.size() && foreign.get(i + 1) == 1 && areNeighbours(text, words, i);
     }
 
     /** "the penguin did it for me": right after English, "me" is English too, unless Spanish goes on after it ("used with me, te, se"). */
@@ -211,11 +224,13 @@ final class LanguageGuesser {
         boolean isMySmallWord = (inDeckLanguage ? SPANISH_SMALL_WORDS : ENGLISH_SMALL_WORDS).contains(bare);
         boolean isTheirSmallWord = (inDeckLanguage ? ENGLISH_SMALL_WORDS : SPANISH_SMALL_WORDS).contains(bare);
         if (isMySmallWord) return isTheirSmallWord ? 0 : -1;
-        if (isTheirSmallWord) return isMine ? 0 : 1;
+        // English only has "la" as a musical note.
+        if (isTheirSmallWord) return isMine && !bare.equals("la") ? 0 : 1;
         if (!inDeckLanguage && bare.matches(".*[áéíóúñ].*")) return 1;
         if (isMine) return isTheirs ? 0 : -1;
         if (!isFirst && !Character.isLowerCase(word.charAt(0))) return 0;  // names
-        if (!inDeckLanguage && bare.length() < 4) return 0;
+        // Two letters are as likely to be an abbreviation.
+        if (!inDeckLanguage && bare.length() < (isTheirs ? 3 : 4)) return 0;
         if (isTheirs) return 1;
         if (word.indexOf('-') > 0) return 0;
         return !inDeckLanguage && wordLists.spanishByLetters(bare) > 4 ? 1 : 0;

@@ -16,6 +16,7 @@ final class StressedMeanings {
     /** A whole meaning in brackets, or all but a small word of it: "to (finish)", "(look) for". */
     private static final Pattern BRACKETED_ITEM = Pattern.compile("((?:\\p{L}{1,3} )?)\\(([^()]*\\p{L}[^()]*)\\)((?: \\p{L}{1,3})?)");
     private static final Pattern BOLD_ITEM = Pattern.compile("((?:\\p{L}{1,3} )?)" + BOLD + "([^" + BOLD + BOLD_END + "]*\\p{L}[^" + BOLD + BOLD_END + "]*)" + BOLD_END + "((?: \\p{L}{1,3})?)");
+    private static final Pattern SMALL_WORD = Pattern.compile("(?i)(to|the|an?|be) ");
     /** Signs that a line is a sentence or has something in it already, so it isn't a list of meanings. */
     private static final Pattern SENTENCE = Pattern.compile("[?¿!¡:" + GAP + PAUSE + "]|\\.(\\s|$)");
     /** More words than this is not a meaning but an explanation. */
@@ -55,7 +56,8 @@ final class StressedMeanings {
             String meaning = withoutOuterSpaces(core.append(meanings[i].substring(at)).toString().replaceAll("\\s+", " "));
             if (meaning.isEmpty()) continue;
             Matcher m = markedMeaning.matcher(meaning);
-            boolean isMarked = m.matches();
+            // "salt, pepper (mice, elephants)": a list after a word is a note about it, though "to (sneeze, cough)" isn't.
+            boolean isMarked = m.matches() && (m.group(1).isEmpty() || m.group(2).indexOf(',') < 0 || SMALL_WORD.matcher(m.group(1)).matches());
             // "table (as in rows of numbers)" is as short as "table".
             String own = isMarked ? meaning : withoutOuterSpaces(Brackets.PAIR.matcher(meaning).replaceAll("").replaceAll(" +", " "));
             if (SENTENCE.matcher(own).find() || own.split(" ").length > MOST_WORDS) return line;

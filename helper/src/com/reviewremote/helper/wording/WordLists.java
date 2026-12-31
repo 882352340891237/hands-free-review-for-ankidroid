@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * What the app knows about words, from two files made on a computer:
@@ -23,6 +25,9 @@ final class WordLists {
     private static final int TRIPLES = 16384;
     /** The files hold the numbers as whole ones, 20 times too big. */
     private static final double TRIPLE_SCALE = 20;
+
+    /** "bailarlo", "irse": listing them all would take too much room. */
+    private static final Pattern VERB_WITH_PRONOUN = Pattern.compile("(\\p{L}*[aeií]r)(me|te|se|nos|os|lo|la|le|los|las|les)");
 
     private final int[] spanish, english;
     /** More than 0 for Spanish, less for English. */
@@ -56,6 +61,12 @@ final class WordLists {
     }
 
     boolean isSpanish(String word) {
+        if (isListed(word)) return true;
+        Matcher m = VERB_WITH_PRONOUN.matcher(word);
+        return m.matches() && isListed(m.group(1)) && !isEnglish(word);
+    }
+
+    private boolean isListed(String word) {
         return Arrays.binarySearch(spanish, hash(word)) >= 0;
     }
 

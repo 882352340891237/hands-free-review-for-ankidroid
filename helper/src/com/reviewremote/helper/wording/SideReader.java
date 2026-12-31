@@ -7,6 +7,7 @@ import com.reviewremote.helper.wording.LanguageGuesser.Run;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -18,6 +19,8 @@ import java.util.regex.Pattern;
  */
 final class SideReader {
     private static final int PAUSE_IN_LINE = 150, PAUSE_BETWEEN_LINES = 350;
+    /** On an answer with more words, a note in brackets isn't just a hint for the question. */
+    private static final int MOST_WORDS_IN_MEANING = 8;
     private static final String PAUSE_PART = "p:";
 
     /** An ending that can be left out: "word(s)". */
@@ -31,14 +34,16 @@ final class SideReader {
             + "|\\p{IsGreek}{3}([\\p{IsGreek}\\s\\p{P}\\p{N}]*\\p{IsGreek})?|\\p{IsArabic}([\\p{IsArabic}\\p{M}\\s\\p{P}\\p{N}]*[\\p{IsArabic}\\p{M}])?"
             + "|\\p{IsHebrew}([\\p{IsHebrew}\\p{M}\\s\\p{P}\\p{N}]*[\\p{IsHebrew}\\p{M}])?|\\p{IsDevanagari}([\\p{IsDevanagari}\\p{M}\\s\\p{P}\\p{N}]*[\\p{IsDevanagari}\\p{M}])?"
             + "|\\p{IsThai}([\\p{IsThai}\\p{M}\\s\\p{P}\\p{N}]*[\\p{IsThai}\\p{M}])?");
+    /** A line with a gap in it or a full stop at its end. */
+    private static final Pattern SENTENCE = Pattern.compile("__|\\.{3}|\u2026|" + GAP + "|[.?!]$");
     private static final Pattern LATIN = Pattern.compile("\\p{IsLatin}");
 
     private final CardLanguage card;
     private final LanguagePair pair;
     private final LanguageMarks marks;
     private final TextLanguage sideLanguage;
-    /** The language of a piece that could be either. */
-    private TextLanguage lean;
+    /** The language of a piece that could be either: on this side, and on the current line. */
+    private TextLanguage sideLean, lean;
     private final boolean isQuestion;
     /** Whether words of the other language get their own voice. Elsewhere, an odd word is more likely to be slang or a name. */
     private final boolean isMixed;
@@ -61,7 +66,7 @@ final class SideReader {
     /** All parts with | between them, or null if there is nothing to say. */
     String read(List<String> lines) {
         isOnlyLine = lines.size() == 1;
-        lean = marks.leanOfOthers(sideLanguage, card.guesser.languageOfUnmarked(marks.lines, marks));
+        sideLean = marks.leanOfOthers(sideLanguage, card.guesser.languageOfUnmarked(marks.lines, marks));
         for (String line : lines) {
             if (!parts.isEmpty()) addPause(PAUSE_BETWEEN_LINES);
             lineFrom = parts.size();
@@ -84,6 +89,7 @@ final class SideReader {
     /** Reads a line piece by piece: brackets are pieces of their own, with a short pause. */
     private void readLine(String original) {
         String line = prepared(original);
+        lean = leanOfLine(line);
         int done = 0;
         Matcher m = Brackets.PAIR.matcher(line);
         while (m.find()) {
@@ -93,6 +99,23 @@ final class SideReader {
             done = m.end();
         }
         readPiece(outsideBrackets(line.substring(done)));
+    }
+
+    /**
+     * A sentence with a gap or a hint comes in pieces, and "mucho" says little by itself. If the whole sentence
+     * is clearly in the deck's language, they go by that. The side may have an instruction in the other language above it.
+     */
+    private TextLanguage leanOfLine(String line) {
+        String outside = Brackets.PAIR.matcher(line).replaceAll(" ").trim();
+        // Beside a slash is often a translation.
+        if (!SENTENCE.matcher(outside).find() || outside.indexOf('/') >= 0) return sideLean;
+        String all = line.replaceAll("[()\\[\\]]", " ").trim();
+        if (all.split("[^\\p{L}\\p{N}']+").length <= 2) return sideLean;
+        for (String text : new String[] {outside, all}) {
+            TextLanguage language = card.guesser.languageOfUnmarked(Collections.singletonList(text), marks);
+            if (language != TextLanguage.UNCLEAR) return language == TextLanguage.DECK ? language : sideLean;
+        }
+        return sideLean;
     }
 
     /** The line with everything done that has to see the whole of it. The order matters. */
@@ -119,12 +142,17 @@ final class SideReader {
         return card.symbols.replaced(text.replaceAll("[()\\[\\]]", ", "));
     }
 
+    /** "The cat sat on the mat, then left (not the mat)" is more than a meaning, so a note in it belongs to it. */
+    private static boolean isExplanation(String line) {
+        return Brackets.PAIR.matcher(line).replaceAll(" ").trim().split("\\s+").length > MOST_WORDS_IN_MEANING;
+    }
+
     /** What to say for a pair of brackets, or null for nothing. */
     private String inBrackets(String line, Matcher brackets) {
         String text = Brackets.inside(brackets), gap = " " + GAP + " ";
         boolean isMoreAfter = Symbols.SOUND.matcher(line).region(brackets.end(), line.length()).find();
         if (text.matches("\\s*(\\.{3}|\u2026)\\s*") && isMoreAfter) return gap;
-        if (!text.trim().isEmpty()) return card.notes.said(Brackets.trim(text), isQuestion, isOnlyLine);
+        if (!text.trim().isEmpty()) return card.notes.said(Brackets.trim(text), isQuestion, isOnlyLine && !isExplanation(line));
         boolean isGap = isQuestion && pair.isLanguageDeck && Brackets.isGap(line, brackets.start(), brackets.end());
         return isGap ? gap : null;
     }

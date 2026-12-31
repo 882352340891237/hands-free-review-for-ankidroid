@@ -23,7 +23,9 @@ TTS reads exactly what it's given, so the phone app puts the text into words fir
 - Many words are in both languages. Then the spelling counts, and which side of the card looks more Swedish.
 - If it's still unclear, it goes by the language that side of that card type usually has.
 - If your own language isn't English, only spelling and alphabet are used.
-- In a Spanish deck, a word or two before a colon ("anduve: preterite") only has to look a little Spanish, and `el tango` is Spanish because of its article.
+- A word or two before a colon ("dormait: imperfect") only has to look a little foreign.
+- The pieces of a sentence with a gap ("Hoy ___ mucho pescado.") go by the whole sentence, not by an English instruction above it.
+- Spanish decks also know the forms of common verbs, "vos", verbs with a pronoun ("bailarlo"), and that `el tango` is Spanish because of its article. There is no such list for other languages.
 - With no voice for a language, your own language's voice is used.
 
 What goes wrong:
@@ -38,7 +40,7 @@ What goes wrong:
 
 Cards need no marks, but two attributes in a field's or template's HTML help where the guess is wrong:
 
-- **`lang`** gives the language of a part: `<span lang="es">sin</span>: without`. It wins over the guess. It can be the deck's language or your own, and others are ignored. The words that aren't marked are then taken for the other language, unless they clearly aren't. With the same word marked in one place and not in another, they are matched by their order on the card, so a word in a note that isn't read can throw that off.
+- **`lang`** gives the language of a part: `<span lang="es">sin</span>: without`. It wins over the guess. It works for every language that the deck's name can have, by its two-letter code, and for your own. Other languages are ignored. The words that aren't marked are then taken for the other language, unless they clearly aren't. With the same word marked in one place and not in another, they are matched by their order on the card, so a word in a note that isn't read can throw that off.
 - **`aria-hidden="true"`** leaves a part out of the reading, such as a label or a note: `<div aria-hidden="true">Grammar</div>`. It still shows on the screen. Screen readers skip it too.
 
 ## Examples
@@ -54,7 +56,7 @@ Made-up cards, run through the real code. The deck is "Swedish", or "Science" fo
 | `bread (doesn't start with L)` | bread · doesn't start with L | A hint, always in the English voice |
 | `bread (longer, no L)` | bread · longer, no letter L | Several hints together. On a one-line answer, all hints about spelling and length are skipped |
 | `bread (careful!)` | bread · be careful! | A warning, with the question only. `(careful), cautious` is still a meaning |
-| `bread (not cake)` | bread · not cake | With the question only |
+| `bread (not cake)` | bread · not cake | With the question, or in an answer of more than 8 words |
 | `sixty (not 60)` | sixty · not the number | With the question only |
 | `bread (it's a noun)` | bread · it's a noun | A reminder, with the question only |
 | `sixty-two (62)` | sixty-two | The same number twice |

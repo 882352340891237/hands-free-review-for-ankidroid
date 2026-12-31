@@ -40,9 +40,9 @@ def irregular_forms():
     # Stems of the preterite and the past subjunctive
     for stem in ("tuv estuv anduv sup pud pus hub cup quis vin mantuv obtuv detuv contuv retuv sostuv entretuv "
                  "propus supus compus dispus impus opus expus convin intervin previn").split():
-        out |= {stem + e for e in "e iste o imos isteis ieron iera ieras ieran iese ieses iesen".split()}
+        out |= {stem + e for e in "e iste o imos isteis ieron iera ieras ieran iese ieses iesen iere ieres ieren".split()}
     for stem in "hic deshic satisfic".split():
-        out |= {stem + e for e in "e iste imos isteis ieron iera ieras ieran iese ieses iesen".split()} | {stem[:-1] + "zo"}
+        out |= {stem + e for e in "e iste imos isteis ieron iera ieras ieran iese ieses iesen iere ieres ieren".split()} | {stem[:-1] + "zo"}
     for stem in "dij traj conduj produj traduj reduj introduj predij contradij atraj distraj".split() + ["fu"]:
         out |= {stem + e for e in "iste o imos isteis eron era eras eran ese eses esen".split()}
     out |= {stem + "e" for stem in "dij predij contradij traj atraj distraj conduj produj traduj reduj introduj".split()} | {"fui", "fue"}
@@ -118,11 +118,10 @@ for b in range(BUCKETS):
 out = pathlib.Path(__file__).resolve().parent.parent / "helper/assets/words.bin"
 # Most verb forms are only for the letter triples: listing them all would double the file.
 plurals = {w for w in forms if w.endswith("s") and w[:-1] in es or w.endswith("es") and w[:-2] in es}
-reflexives = {w + "se" for w in es if w.endswith(("ar", "er", "ir", "ír"))}
-listed = reflexives | irregular_forms() | set().union(*map(regular_forms, EVERYDAY_VERBS))
+listed = irregular_forms() | set().union(*map(regular_forms, EVERYDAY_VERBS))
 # Everyday English words: "sea" is far more often the meaning of "el mar" than a form of "ser"
-listed -= set("case cases comas come comes decide decides eras fries has lee lees llamas mire mires parse prepare prepares "
-              "reverse sale sales sea seas van verse vine".split())
+listed -= set("case cases comas come comes decide decides eras fries has lee lees llamas mire mires prepare prepares "
+              "sale sales sea seas van vine".split())
 listed |= es | plurals
 with open(out, "wb") as f:
     for ws in (listed, en):

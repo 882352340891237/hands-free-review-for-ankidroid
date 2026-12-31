@@ -44,7 +44,33 @@ public class WordingTest {
         check(es, "el tango", "a dance for penguins", "es:el tango", "en:a dance for penguins");
         check(es, "The penguin did it for me", "El pingüino lo hizo por mí, the penguin did it for me",
                 "en:The penguin did it for me", "es:El pingüino lo hizo por mí|en:the penguin did it for me");
+        check(es, "Penguins say", "<i>baila, nada, salta</i> after a nap", "en:Penguins say", "es:baila, nada, salta|en:after a nap");
+        check(es, "Penguins say", "Ice needs hoy in the middle", "en:Penguins say", "en:Ice needs|es:hoy|en:in the middle");
+        check(es, "Who cooks for the penguins?", "el chef, la chef", "en:Who cooks for the penguins?", "es:el chef, la chef");
+        check(es, "Penguins say", "Say el total, not the total", "en:Penguins say", "en:Say|es:el total|en:not the total");
+        check(es, "Penguins say", "bailarlo", "en:Penguins say", "es:bailarlo");
         check(es, "el mar", "sea", "es:el mar", "en:sea");
+    }
+
+    /** Pieces of a sentence go by the whole of it, not by the instruction above it. */
+    private static void sentencesInPieces() {
+        String ask = "Fill the gap for the penguin<br>", asked = "en:Fill the gap for the penguin|p:350|", gap = "|p:150|en:blank|p:150|";
+        check("Spanish::Penguins", ask + "Hoy ___ mucho pescado.", "como", asked + "es:Hoy" + gap + "es:mucho pescado.", "es:como");
+        check("Spanish::Penguins", ask + "El pingüino (nadar), la foca (toser).", "nada, tose",
+                asked + "es:El pingüino|p:150|es:nadar|p:150|es:la foca|p:150|es:toser", "es:nada, tose");
+        check("French::Penguins", ask + "Demain ___ (partir) dans un train.", "je pars",
+                asked + "fr:Demain" + gap + "fr:partir|p:150|fr:dans un train.", "fr:je pars");
+        check("German::Penguins", ask + "Morgen ___ (essen) ich Fisch im Garten.", "esse",
+                asked + "de:Morgen" + gap + "de:essen|p:150|de:ich Fisch im Garten.", "de:esse");
+        check("Swedish::Penguins", ask + "Min pingvin ___ (vara) i en park.", "är",
+                asked + "sv:Min pingvin" + gap + "sv:vara|p:150|sv:i en park.", "sv:är");
+        check("Spanish::Penguins", "Why la, not el?<br>la foca, la morsa", "They are ladies", "en:Why|es:la|en:not|es:el|p:350|es:la foca, la morsa", "en:They are ladies");
+        // A note in a long answer is part of it, and one in a short answer is a hint for the question.
+        check("Spanish::Penguins", "la foca", "The one that barks at the penguins all day (not morsa)", "es:la foca",
+                "en:The one that barks at the penguins all day|p:150|en:not|es:morsa");
+        check("Spanish::Penguins", "la foca", "seal (not morsa)", "es:la foca", "en:seal");
+        // The list in brackets is about the word before it, which isn't to be stressed.
+        check("Spanish::Penguins", "la foca", "ice, fish, hat (red hat, wet hat)", "es:la foca", "en:ice, fish, hat|p:150|en:red hat, wet hat");
     }
 
     /** The card gives the language of a part of it: that wins over any guess. */
@@ -68,6 +94,12 @@ public class WordingTest {
         check(es, grammar, "<div aria-hidden=\"true\" lang=\"es\">once</div>only once", said, "en:only once");
         check(es, grammar, "<span lang=\"es\">once<span aria-hidden=\"true\"> (a note)</span></span> is eleven", said, "es:once|en:is eleven");
         check(es, grammar, "<span lang=\"fr\">pain</span> is bread", said, "en:pain is bread");
+        String[][] others = {{"German", "de", "war"}, {"Swedish", "sv", "barn"}, {"Polish", "pl", "most"}, {"Turkish", "tr", "on"},
+                {"Finnish", "fi", "me"}, {"Vietnamese", "vi", "con"}, {"Swahili", "sw", "moto"}};
+        for (String[] other : others) {
+            check(other[0], grammar, "<span lang=\"" + other[1] + "\">" + other[2] + "</span> is not the English word", said,
+                    other[1] + ":" + other[2] + "|en:is not the English word");
+        }
         check("French::Penguins", "<span lang=\"fr\">table</span>", "table", "fr:table", "en:table");
         // Without a language in the deck's name, the mark gives the card's other language too.
         check("Penguins", "Is it <span lang=\"fr\">table</span>?", "Yes", "en:Is it|fr:table?", "en:Yes");
@@ -292,6 +324,7 @@ public class WordingTest {
             System.out.println("FAILED plain: " + t[0] + " >> " + t[1]);
         }
         shortSpanish();
+        sentencesInPieces();
         languageMarks();
         bad += DeckTreeTest.run();
         // As seen in shared decks
