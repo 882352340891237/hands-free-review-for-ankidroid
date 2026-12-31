@@ -42,6 +42,8 @@ public class WordingTest {
                 "en:Penguins use this word", "en:informal: only with other penguins");
         check(es, "Which penguins say vos?", "Those that like ice", "en:Which penguins say|es:vos", "en:Those that like ice");
         check(es, "el tango", "a dance for penguins", "es:el tango", "en:a dance for penguins");
+        check(es, "The penguin did it for me", "El pingüino lo hizo por mí, the penguin did it for me",
+                "en:The penguin did it for me", "es:El pingüino lo hizo por mí|en:the penguin did it for me");
         check(es, "el mar", "sea", "es:el mar", "en:sea");
     }
 

@@ -170,7 +170,8 @@ final class LanguageGuesser {
                     && areNeighbours(text, words, first - 1) && isSmallWordOfOther(text, words.get(first - 1), language)) first--;
             while (last + 1 < words.size() && areNeighbours(text, words, last)
                     && (foreign.get(last + 1) == 1
-                    || foreign.get(last + 1) == 0 && isSmallWordOfOther(text, words.get(last + 1), language))) last++;
+                    || foreign.get(last + 1) == 0 && isSmallWordOfOther(text, words.get(last + 1), language)
+                    || language == TextLanguage.DECK && isEnglishMe(text, words, foreign, last + 1))) last++;
             // Spanish uses single English words as its own ("el chef"), and says them its own way.
             if (language == TextLanguage.DECK && last == first && words.size() > 1) continue;
             int start = words.get(first)[0], end = words.get(last)[1];
@@ -184,6 +185,12 @@ final class LanguageGuesser {
 
     private static boolean areNeighbours(String text, List<int[]> words, int i) {
         return text.substring(words.get(i)[1], words.get(i + 1)[0]).trim().isEmpty();
+    }
+
+    /** "He did it for me": right after English, "me" is English too, unless Spanish goes on after it ("used with me, te, se"). */
+    private boolean isEnglishMe(String text, List<int[]> words, List<Integer> foreign, int i) {
+        if (!pair.deckIsSpanish() || !text.substring(words.get(i)[0], words.get(i)[1]).equals("me")) return false;
+        return i + 1 == words.size() || foreign.get(i + 1) == 1;
     }
 
     private boolean isSmallWordOfOther(String text, int[] word, TextLanguage language) {
