@@ -187,7 +187,7 @@ final class LanguageGuesser {
         return text.substring(words.get(i)[1], words.get(i + 1)[0]).trim().isEmpty();
     }
 
-    /** "He did it for me": right after English, "me" is English too, unless Spanish goes on after it ("used with me, te, se"). */
+    /** "the penguin did it for me": right after English, "me" is English too, unless Spanish goes on after it ("used with me, te, se"). */
     private boolean isEnglishMe(String text, List<int[]> words, List<Integer> foreign, int i) {
         if (!pair.deckIsSpanish() || !text.substring(words.get(i)[0], words.get(i)[1]).equals("me")) return false;
         return i + 1 == words.size() || foreign.get(i + 1) == 1;
